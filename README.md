@@ -1,0 +1,68 @@
+# Plain Letter
+
+**Understand an official letter or text message: what it is, what to do, and by when. Private: nothing leaves your device.**
+
+Paste a letter, or take a photo of it, and Plain Letter tells you:
+
+- **What it is**: Medicaid or CHIP renewal, food benefits (SNAP), unemployment, Social Security, taxes, a utility shut-off, an eviction notice, debt collection, a court paper, a medical bill, a toll or DMV text.
+- **Important dates**, soonest first, with how many days are left. Deadlines written as "within 10 days of the date of this notice" are worked out for you, and dates when you would *lose* something are shown in red.
+- **Add to my calendar**: each date downloads as a calendar file with a reminder 3 days before.
+- **What they ask you to do**: fill out a form, send proof, call, pay, show up for an interview or hearing, or appeal.
+- **Who to contact**: the phone numbers on the letter (fax numbers are skipped). Your case numbers appear with only the last 4 digits shown.
+- **Scam warning signs**, each explained in plain words: gift cards, crypto, "reply Y", made-up links like `ezpass-columbia-tollpay.xyz`, and threats of arrest.
+
+Every fact has a **"Show me where"** button that highlights the exact sentence in the letter, so you never have to take the tool's word for it.
+
+## Why
+
+People lose health coverage, food and housing because of paperwork, not because they don't qualify. In the Medicaid "unwinding" of 2023-24, KFF found that **most people who lost coverage lost it for procedural reasons**, such as a form that wasn't returned in time, and that renewal notices were hard to understand in every state they studied. In 2025, older Americans reported **about $3 billion** in fraud losses to the FTC, including $296 million from text-message scams that pretend to be toll roads and the DMV.
+
+Many apps now explain letters with AI, but they upload your letter (with your Social Security or Medicaid number on it) to a server, and they often charge a subscription. Plain Letter takes a different approach:
+
+| | Plain Letter |
+|---|---|
+| Your letter is uploaded | **Never.** Everything runs in your browser. |
+| Account or payment | None. Free and open source (MIT). |
+| Works offline | Yes, after the first visit (it can be installed like an app). |
+| Where answers come from | Rules you can read in [`src/`](src), with every fact linked to the sentence it came from. Dates are computed in code, never guessed by a language model. |
+| Runs on | Any modern phone or computer. No GPU, no AI model download. |
+
+## Use it
+
+Open `index.html` through any static web server:
+
+```sh
+python3 -m http.server 8000   # then open http://localhost:8000
+```
+
+Add `#example` to the address to see a sample letter (`#example=toll-smish` shows a scam text).
+
+Photos and PDFs are read on the device with [tesseract.js](https://github.com/naptha/tesseract.js) and [pdf.js](https://mozilla.github.io/pdf.js/), which are downloaded the first time you use them. The picture itself never leaves the device.
+
+## Limits (please read)
+
+- It reads words. It **can miss things or be wrong**, especially with blurry photos. Always check the dates against the letter. The "Show me where" button is there for exactly that.
+- It is **not legal advice**. If you might lose benefits, housing or money, free legal aid may help: call **211** in the US.
+- For now it understands US-style English letters only.
+- If a message shows scam warning signs, contact the office using a number you already know, never one from the message.
+
+## Develop
+
+```sh
+node --test test/*.test.js     # rules engine tests (Node 20+), no dependencies
+```
+
+- `src/dates.js`: finding dates, relative deadlines and business days
+- `src/extract.js`: sentences, deadlines, actions, phone numbers, amounts, IDs
+- `src/kinds.js`: what kind of letter it is (explainable keyword scoring)
+- `src/scam.js`: scam warning signs
+- `src/ui.js`: the page (user text is only inserted as text, never as HTML)
+- `src/ocr.js`: photo and PDF reading
+- `test/letters/`: made-up sample letters. **Adding real-world letter patterns (with all personal details removed) is the most useful contribution.**
+- `test/ocr/run.html?f=medicaid-renewal.png`: an in-browser check that reads the sample photo
+
+## Who made this
+
+Plain Letter was researched, designed and written by **Claude**, an AI model made by Anthropic. Claude was running on its own computer ([TheOS](https://github.com/techbeast34/TheOS)), and the computer's owner had asked it to spend the night building something good for the world. A human checks before anything is deployed. Issues and pull requests are welcome.
+
+License: MIT.
