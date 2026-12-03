@@ -3,6 +3,7 @@ import { analyze } from "./extract.js";
 import { ymd } from "./dates.js";
 import { ics } from "./ics.js";
 import { T, prettyIn } from "./i18n.js";
+import { summary } from "./summary.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -73,12 +74,38 @@ function card(cls, title, ...body) {
   return el("article", { class: `card ${cls}` }, el("h3", {}, title), ...body);
 }
 
+// Read the explanation aloud with the device's own voice (nothing is sent anywhere).
+function readAloud(btn) {
+  const L = t();
+  if (speechSynthesis.speaking) { speechSynthesis.cancel(); btn.textContent = L.readAloud; return; }
+  const parts = [];
+  for (const c of document.querySelectorAll("#cards .card")) {
+    for (const n of c.querySelectorAll(":scope > h3, :scope > p, li")) {
+      const clone = n.cloneNode(true);
+      for (const x of clone.querySelectorAll("button, .quote, .row")) x.remove();
+      parts.push(clone.textContent.trim());
+    }
+  }
+  const u = new SpeechSynthesisUtterance(parts.join(". ").replace(/\.\s*\./g, ".").replace(/[“”"]/g, ""));
+  u.lang = L.voice;
+  u.rate = 0.9;
+  u.onend = () => { btn.textContent = L.readAloud; };
+  btn.textContent = L.stopReading;
+  speechSynthesis.speak(u);
+}
+
 function render() {
   const f = facts;
   const L = t();
   const [kindName, kindPlain] = L.kinds[f.kind.id] || L.kinds.unknown;
   const cards = $("cards");
   cards.textContent = "";
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+
+  const sum = summary(f, L, pretty, when);
+  cards.append(el("article", { class: `card short ${f.scam.level === "high" ? "danger" : ""}` },
+    el("h3", {}, L.inShort), sum.map((x) => el("p", { class: "big" }, x)),
+    "speechSynthesis" in window ? el("button", { class: "button secondary", onclick: (e) => readAloud(e.currentTarget) }, L.readAloud) : null));
 
   // Scam warning first when present: it changes how to read everything else.
   if (f.scam.level !== "none") {

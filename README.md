@@ -13,6 +13,8 @@ Paste a letter, or take a photo of it, and Plain Letter tells you:
 
 **English and Spanish.** It reads letters in either language (including bilingual ones) and explains them in the letter's language, with a switch for the other. The Spanish version is called *Carta Clara*.
 
+At the top, an **"In short"** box says the most important thing in one or two sentences (put together by code from the facts below, not written by an AI), with a **Read this to me** button that uses the device's own voice.
+
 Every fact has a **"Show me where"** button that highlights the exact sentence in the letter, so you never have to take the tool's word for it.
 
 ## Why
@@ -59,6 +61,7 @@ node --test test/*.test.js     # rules engine tests (Node 20+), no dependencies
 - `src/kinds.js`: what kind of letter it is (explainable keyword scoring)
 - `src/scam.js`: scam warning signs
 - `src/ui.js`: the page (user text is only inserted as text, never as HTML)
+- `src/summary.js`: the "In short" box
 - `src/i18n.js`: every word the person reads, in English and Spanish
 - `src/ocr.js`: photo and PDF reading (Spanish letters are read with Spanish + English text recognition)
 - `test/letters/`: made-up sample letters. **Adding real-world letter patterns (with all personal details removed) is the most useful contribution.**

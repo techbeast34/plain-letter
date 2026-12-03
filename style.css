@@ -49,3 +49,6 @@ details summary { cursor: pointer; margin: 1rem 0 .5rem; font-weight: 600; }
 .disclaimer { color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); padding-top: 1rem; }
 footer { color: var(--muted); font-size: .85rem; padding-bottom: 2rem; margin-top: 2rem; }
 @media (prefers-reduced-motion: reduce) { mark.flash { animation: none; } }
+.card.short { border: 2px solid var(--accent); }
+.card.short .big { font-size: 1.2rem; }
+.card.short .button { margin-top: .5rem; }
