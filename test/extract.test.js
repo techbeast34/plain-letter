@@ -161,3 +161,10 @@ test("'pay' alone isn't a bill; 'pay your bill' and 'you owe' are", () => {
   assert.ok(ids("Please pay your bill online.").includes("pay"));
   assert.ok(ids("You owe $42.00.").includes("pay"));
 });
+
+test("letter date: labelled vs guessed", () => {
+  assert.ok(!analyze(letter("medicaid-renewal"), today).letterDate.guessed);
+  const f = analyze("Columbia Water\nMay 2, 2027\n\nPlease send proof within 10 days of the date of this notice.", today);
+  assert.ok(f.letterDate.guessed);
+  assert.equal(f.deadlines[0].key, "2027-05-12");
+});

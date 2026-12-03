@@ -63,7 +63,7 @@ function letterDate(text, dates, sents) {
   }
   // Otherwise: a date alone near the top (first 300 chars) with no deadline words around it.
   const top = dates.find((d) => d.start < 300 && !DEADLINE_CUE.test(sentenceAt(sents, d.start).text));
-  return top || null;
+  return top ? { ...top, guessed: true } : null;
 }
 
 // Each action has an English and a Spanish pattern; labels are translated in the page.

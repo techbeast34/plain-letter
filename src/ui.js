@@ -134,7 +134,7 @@ function render() {
     items.push(el("li", { class: late ? "late" : d.loss ? "loss" : "" },
       el("strong", {}, pretty(d.date)), d.daysLeft != null ? ` (${when(d.daysLeft)})` : "",
       el("div", { class: "quote", lang: f.lang }, `“${d.text}”`),
-      d.relative ? el("div", { class: "calc" }, L.worked(d.relative.n, d.relative.business)) : null,
+      d.relative ? el("div", { class: "calc" }, L.worked(d.relative.n, d.relative.business, pretty(f.letterDate.date), f.letterDate.guessed)) : null,
       el("div", { class: "row" }, showMe(d.sentence), calButton(d.date, `deadline-${d.key}`, `${L.calDeadline}: ${kindName}`, d.text))));
   }
   for (const e of f.events) {
