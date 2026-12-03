@@ -9,6 +9,8 @@ Paste a letter, or take a photo of it, and Plain Letter tells you:
 - **Add to my calendar**: each date downloads as a calendar file with a reminder 3 days before.
 - **What they ask you to do**: fill out a form, send proof, call, pay, show up for an interview or hearing, or appeal.
 - **Who to contact**: the phone numbers on the letter (fax numbers are skipped). Your case numbers appear with only the last 4 digits shown.
+- **Words you might not know**: jargon like "redetermination", "fair hearing", "pay or quit" or "notice of deficiency", explained in plain words.
+- **What to say when you call**: a short script with your case number (last 4 digits) and the tip to write down who you talked to.
 - **Scam warning signs**, each explained in plain words: gift cards, crypto, "reply Y", made-up links like `ezpass-columbia-tollpay.xyz`, and threats of arrest.
 
 **English and Spanish.** It reads letters in either language (including bilingual ones) and explains them in the letter's language, with a switch for the other. The Spanish version is called *Carta Clara*.

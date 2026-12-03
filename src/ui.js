@@ -4,6 +4,7 @@ import { ymd } from "./dates.js";
 import { ics } from "./ics.js";
 import { T, prettyIn } from "./i18n.js";
 import { summary } from "./summary.js";
+import { findTerms } from "./glossary.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -154,11 +155,22 @@ function render() {
         el("div", { class: "quote", lang: f.lang }, `“${a.text}”`), showMe(a.sentence))))));
   }
 
+  const terms = findTerms(current);
+  if (terms.length) {
+    cards.append(card("words", L.words, el("dl", {}, terms.map((w) => [
+      el("dt", { lang: f.lang }, w.word, " ", showMe(w.src)), el("dd", {}, w[lang()])]))));
+  }
+
   if (f.phones.length || f.ids.length) {
+    const id = f.ids[0] ? { label: f.ids[0].label.toLowerCase(), last4: f.ids[0].masked.slice(-4) } : null;
+    const script = f.scam.level === "none" && f.phones.length
+      ? [el("p", { class: "say-label" }, L.callSay), el("p", { class: "say" }, L.callScript(kindName.replace(/\s*\(.*\)/, "").replace(/^./, (c) => c.toLowerCase()), f.letterDate ? pretty(f.letterDate.date) : "", id)), el("p", { class: "note" }, L.callTip)]
+      : null;
     cards.append(card("who", L.who,
       f.phones.length ? el("ul", {}, f.phones.map((p) => el("li", {}, el("a", { href: `tel:${p.number.replace(/[^\d+]/g, "")}` }, p.number), p.tty ? L.ttyLine : p.ttyAvailable ? L.tty : "", " ", showMe(p.src)))) : null,
       f.scam.level !== "none" && f.phones.length ? el("p", { class: "note" }, L.dontUse) : null,
-      f.ids.length ? el("p", {}, L.haveReady, f.ids.map((i, n) => [n ? ", " : "", `${i.label} ${L.ending} ${i.masked.slice(-4)}`])) : null));
+      f.ids.length ? el("p", {}, L.haveReady, f.ids.map((i, n) => [n ? ", " : "", `${i.label} ${L.ending} ${i.masked.slice(-4)}`])) : null,
+      script));
   }
   if (f.amounts.length) {
     cards.append(card("money", L.money, el("ul", {}, f.amounts.map((a) => el("li", {}, el("strong", {}, a.amount), " ", showMe(a.src))))));

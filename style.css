@@ -54,3 +54,8 @@ footer { color: var(--muted); font-size: .85rem; padding-bottom: 2rem; margin-to
 .card.short .button { margin-top: .5rem; }
 a { color: var(--accent); }
 #letter:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+dl { margin: 0; }
+dt { font-weight: 600; margin-top: .6rem; }
+dd { margin: .1rem 0 0 0; }
+.say { font-size: 1.05rem; background: var(--bg); border-left: 4px solid var(--accent); padding: .5rem .8rem; margin: .3rem 0; }
+.say-label { margin-bottom: 0; }
