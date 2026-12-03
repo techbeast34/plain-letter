@@ -2,6 +2,12 @@
 
 **Understand an official letter or text message: what it is, what to do, and by when. Private: nothing leaves your device.**
 
+<p>
+<img src="docs/shot-en.png" width="260" alt="A Medicaid renewal letter explained: fill out and sign the form by Thursday, December 3, 2026 (in 13 days); coverage ends December 31 if not.">
+<img src="docs/shot-es.png" width="260" alt="The same letter in Spanish, explained in Spanish.">
+<img src="docs/shot-scam.png" width="260" alt="A fake toll text flagged as a scam, with the reasons.">
+</p>
+
 Paste a letter, or take a photo of it, and Plain Letter tells you:
 
 - **What it is**: Medicaid or CHIP renewal, food benefits (SNAP), unemployment, Social Security, taxes, a utility shut-off, an eviction notice, debt collection, a court paper, a medical bill, a toll or DMV text.

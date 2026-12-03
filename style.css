@@ -59,3 +59,4 @@ dt { font-weight: 600; margin-top: .6rem; }
 dd { margin: .1rem 0 0 0; }
 .say { font-size: 1.05rem; background: var(--bg); border-left: 4px solid var(--accent); padding: .5rem .8rem; margin: .3rem 0; }
 .say-label { margin-bottom: 0; }
+.card.short.danger { border-color: var(--danger); }
