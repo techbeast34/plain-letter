@@ -1,0 +1,10 @@
+{
+  "name": "Plain Letter",
+  "short_name": "Plain Letter",
+  "description": "Understand a letter or text message: what it is, what to do, and by when. Private: nothing leaves your device.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fbfaf7",
+  "theme_color": "#1f5fbf",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

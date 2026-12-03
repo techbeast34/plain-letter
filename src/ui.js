@@ -154,3 +154,5 @@ const ex = location.hash.match(/^#example(?:=([a-z-]+))?$/);
 if (ex) {
   fetch(`test/letters/${ex[1] || "medicaid-renewal"}.txt`).then((r) => r.text()).then((t) => { $("text").value = t; run(); });
 }
+
+if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
