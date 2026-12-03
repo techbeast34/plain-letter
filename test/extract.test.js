@@ -1,0 +1,78 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { analyze, sentences } from "../src/extract.js";
+import { findDates, findRelative, addBusinessDays, toKey, ymd } from "../src/dates.js";
+
+const letter = (n) => readFileSync(new URL(`./letters/${n}.txt`, import.meta.url), "utf8");
+const today = ymd(2026, 10, 20); // Nov 20, 2026
+
+test("dates in many formats", () => {
+  const d = findDates("Due January 5, 2027 or 1/6/27 or 2027-01-07 or 8 Jan 2027, not 13/45/2027.");
+  assert.deepEqual(d.map((x) => toKey(x.date)), ["2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08"]);
+});
+
+test("relative deadlines", () => {
+  const r = findRelative("Send it within ten (10) days of the date of this notice. Appeal within 30 days after you receive this letter.");
+  assert.equal(r.length, 2);
+  assert.deepEqual([r[0].n, r[0].from], [10, "notice"]);
+  assert.deepEqual([r[1].n, r[1].from], [30, "receipt"]);
+});
+
+test("business days skip weekends", () => {
+  assert.equal(toKey(addBusinessDays(ymd(2026, 11, 4), 3)), "2026-12-09"); // Fri Dec 4 + 3 -> Wed Dec 9
+});
+
+test("sentence offsets point into the text", () => {
+  const t = "One. Two two!\nThree?";
+  for (const s of sentences(t)) assert.equal(t.slice(s.start, s.end), s.text);
+});
+
+test("Medicaid renewal", () => {
+  const t = letter("medicaid-renewal");
+  const f = analyze(t, today);
+  assert.equal(f.kind.id, "health-renewal");
+  assert.equal(toKey(f.letterDate.date), "2026-11-03");
+  assert.equal(f.deadlines[0].key, "2026-12-03");
+  assert.equal(f.deadlines[0].daysLeft, 13);
+  assert.ok(f.deadlines.some((d) => d.key === "2026-12-31" && d.loss), "coverage end date flagged as a loss");
+  assert.ok(f.deadlines.some((d) => d.key === "2027-02-01" && d.relative), "90-day hearing window computed from notice date");
+  assert.ok(f.actions.some((a) => a.id === "return-form"));
+  assert.ok(f.actions.some((a) => a.id === "appeal"));
+  assert.deepEqual(f.phones.map((p) => p.number), ["(800) 555-0142"], "fax number excluded");
+  assert.equal(f.ids[0].masked, "••••••2201");
+  assert.equal(f.scam.level, "none");
+  // Every source offset is real.
+  for (const d of f.deadlines) assert.ok(t.slice(d.sentence.start, d.sentence.end).length > 0);
+});
+
+test("toll smishing text is flagged", () => {
+  const f = analyze(letter("toll-smish"), today);
+  assert.equal(f.kind.id, "toll-dmv");
+  assert.equal(f.scam.level, "high");
+  const ids = f.scam.flags.map((x) => x.id);
+  assert.ok(ids.includes("lookalike"));
+  assert.ok(ids.includes("urgent"));
+  assert.ok(ids.includes("reply-code"));
+});
+
+test("utility shut-off", () => {
+  const f = analyze(letter("utility-shutoff"), today);
+  assert.equal(f.kind.id, "utility");
+  assert.equal(toKey(f.letterDate.date), "2026-10-28");
+  assert.equal(f.deadlines[0].key, "2026-11-12");
+  assert.equal(f.deadlines[0].daysLeft, -8, "already passed");
+  assert.ok(f.amounts.some((a) => a.amount === "$412.37"));
+  assert.ok(f.actions.some((a) => a.id === "pay"));
+  assert.equal(f.scam.level, "none");
+});
+
+test("SNAP interview + relative deadline", () => {
+  const f = analyze(letter("snap-interview"), ymd(2027, 0, 9));
+  assert.equal(f.kind.id, "food");
+  assert.equal(f.events[0].key, "2027-01-21");
+  assert.equal(f.deadlines[0].key, "2027-01-18", "10 days from Jan 8");
+  assert.ok(f.deadlines.some((d) => d.estimate && d.relative.from === "receipt"));
+  assert.ok(f.notes.some((n) => /day you received/.test(n)));
+  assert.ok(f.phones.some((p) => p.number === "(555) 301-7788"));
+});

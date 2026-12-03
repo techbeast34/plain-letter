@@ -1,0 +1,149 @@
+// Turn the text of a letter or message into facts a person can act on.
+// Rules only: no model, no network. Every fact carries {start, end} offsets into the original text
+// so the UI can show exactly where it came from.
+
+import { findDates, findRelative, addDays, addBusinessDays, compare, daysBetween, toKey } from "./dates.js";
+import { classify } from "./kinds.js";
+import { scamFlags } from "./scam.js";
+
+// Sentence-ish spans: split on . ! ? and newlines, keep offsets.
+export function sentences(text) {
+  const out = [];
+  const re = /[^.!?\n]+(?:[.!?]+|\n|$)/g;
+  let r;
+  while ((r = re.exec(text))) {
+    if (!r[0].trim()) { if (r[0] === "") re.lastIndex++; continue; }
+    const lead = r[0].length - r[0].trimStart().length;
+    out.push({ start: r.index + lead, end: r.index + r[0].trimEnd().length, text: r[0].trim() });
+  }
+  return out;
+}
+function sentenceAt(sents, pos) {
+  return sents.find((s) => pos >= s.start && pos < s.end) || { start: pos, end: pos, text: "" };
+}
+
+const DEADLINE_CUE = /\b(by|before|no later than|not later than|on or before|due|deadline|must|until|expires?|ends?|last day|respond|return|submit|send|pay|appeal|request a (?:fair )?hearing|or (?:your|you))\b/i;
+const LETTER_DATE_CUE = /\b(date of (?:this )?notice|notice date|date mailed|mailing date|date issued|issue date|letter date|^date)\b/i;
+const EVENT_CUE = /\b(hearing|appointment|interview|court|appear|scheduled|meeting)\b/i;
+const LOSS_CUE = /\b(end|ends|stop|stopped|terminat|close|closed|cancel|lose|lost|disconnect|shut ?off|evict|reduc|denied|suspend)/i;
+
+// Which date is the date of the letter itself?
+function letterDate(text, dates, sents) {
+  for (const d of dates) {
+    const s = sentenceAt(sents, d.start);
+    const before = text.slice(Math.max(0, d.start - 40), d.start);
+    if (LETTER_DATE_CUE.test(before) || LETTER_DATE_CUE.test(s.text.slice(0, 30))) return d;
+  }
+  // Otherwise: a date alone near the top (first 300 chars) with no deadline words around it.
+  const top = dates.find((d) => d.start < 300 && !DEADLINE_CUE.test(sentenceAt(sents, d.start).text));
+  return top || null;
+}
+
+const ACTIONS = [
+  { id: "return-form", re: /\b(?:complete|fill (?:out|in)|sign)\b[^.]{0,60}\b(?:form|renewal|application|packet|page)/i, label: "Fill out and sign the form" },
+  { id: "send-docs", re: /\b(?:send|submit|provide|return|upload|mail|fax|bring)\b[^.]{0,80}\b(?:proof|documents?|verification|pay stubs?|statements?|form|renewal|copy|copies|information)/i, label: "Send the papers they ask for" },
+  { id: "call", re: /\b(?:call|contact|phone)\b[^.]{0,40}\b(?:us|office|caseworker|worker|agency|number|at)\b/i, label: "Call them" },
+  { id: "pay", re: /\b(?:pay|payment of|amount due|balance due|past due)\b/i, label: "Pay an amount" },
+  { id: "appeal", re: /\b(?:appeal|fair hearing|request a hearing|ask for a hearing|disagree)\b/i, label: "You can appeal if you disagree" },
+  { id: "appear", re: /\b(?:appear|attend|report to|scheduled (?:for|on)|interview (?:is|on)|hearing (?:is|on|will be))\b/i, label: "Show up for an appointment or hearing" },
+  { id: "report-change", re: /\breport (?:any )?changes?\b/i, label: "Report changes" },
+  { id: "no-action", re: /\b(?:no action is needed|you do not need to do anything|no need to (?:do anything|respond)|no further action)\b/i, label: "No action is needed" },
+];
+
+const PHONE = /(?:\+?1[\s.-]?)?\(?\b([2-9]\d{2})\)?[\s.-]?(\d{3})[\s.-]?(\d{4})\b/g;
+const TOLLFREE_WORDS = /\b1-?8(?:00|33|44|55|66|77|88)-[A-Z]{3,}/g;
+const MONEY = /\$\s?\d{1,3}(?:,\d{3})*(?:\.\d{2})?|\$\s?\d+(?:\.\d{2})?/g;
+const ID_LABEL = /\b(case (?:number|no\.?|#)|client id|member id|recipient id|account (?:number|no\.?|#)|social security number|ssn|medicaid id|claim (?:number|no\.?|#)|reference (?:number|no\.?|#)|notice (?:number|no\.?|#)|docket (?:number|no\.?))\s*[:#]?\s*([A-Z0-9][A-Z0-9-]{3,})/gi;
+const URL = /\b(?:https?:\/\/)?(?:[a-z0-9-]+\.)+(?:gov|com|org|net|us|info|xyz|top|io|co|me|live|site|online|click|link|ly)(?:\/[^\s)]*)?/gi;
+
+export function mask(id) {
+  const s = id.replace(/[^A-Z0-9]/gi, "");
+  return s.length <= 4 ? "••••" : "•".repeat(Math.min(6, s.length - 4)) + s.slice(-4);
+}
+
+// today: {y,m,d}; used to say "in 9 days" / "already passed".
+export function analyze(text, today) {
+  const sents = sentences(text);
+  const dates = findDates(text);
+  const ld = letterDate(text, dates, sents);
+  const facts = { kind: classify(text), letterDate: ld, deadlines: [], events: [], actions: [], phones: [], amounts: [], ids: [], links: [], scam: scamFlags(text), notes: [] };
+
+  // Absolute deadlines and events.
+  for (const d of dates) {
+    if (ld && d.start === ld.start) continue;
+    const s = sentenceAt(sents, d.start);
+    const isEvent = EVENT_CUE.test(s.text) && !/\b(request|ask for)\b[^.]{0,20}\bhearing\b/i.test(s.text);
+    const isDeadline = DEADLINE_CUE.test(s.text);
+    const item = { date: d.date, key: toKey(d.date), src: { start: d.start, end: d.end }, sentence: { start: s.start, end: s.end }, text: s.text, loss: LOSS_CUE.test(s.text) };
+    if (isEvent) facts.events.push(item);
+    else if (isDeadline) facts.deadlines.push(item);
+  }
+
+  // Relative deadlines ("within 10 days of the date of this notice").
+  for (const r of findRelative(text)) {
+    const s = sentenceAt(sents, r.start);
+    const base = r.from === "notice" ? ld?.date : null;
+    const date = base ? (r.business ? addBusinessDays(base, r.n) : addDays(base, r.n)) : null;
+    facts.deadlines.push({
+      date, key: date ? toKey(date) : null, relative: r, src: { start: r.start, end: r.end },
+      sentence: { start: s.start, end: s.end }, text: s.text, loss: LOSS_CUE.test(s.text),
+      estimate: !base,
+    });
+    if (!base) facts.notes.push(r.from === "receipt"
+      ? `One deadline counts from the day you received the letter (${r.n} ${r.business ? "business " : ""}days). Write down the day it arrived.`
+      : `One deadline is "${r.text}", and the letter date wasn't clear. Count from the date printed on the letter to be safe.`);
+  }
+
+  // Remove duplicates (same date from the same sentence), sort soonest first.
+  const seen = new Set();
+  facts.deadlines = facts.deadlines.filter((x) => {
+    const k = `${x.key}|${x.sentence.start}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  }).sort((a, b) => (a.date && b.date ? compare(a.date, b.date) : a.date ? -1 : 1));
+  facts.events.sort((a, b) => compare(a.date, b.date));
+
+  if (today) {
+    for (const x of [...facts.deadlines, ...facts.events]) if (x.date) x.daysLeft = daysBetween(today, x.date);
+  }
+
+  for (const a of ACTIONS) {
+    const re = new RegExp(a.re.source, "gi");
+    const m = re.exec(text);
+    if (m) {
+      const s = sentenceAt(sents, m.index);
+      facts.actions.push({ id: a.id, label: a.label, src: { start: m.index, end: m.index + m[0].length }, sentence: { start: s.start, end: s.end }, text: s.text });
+    }
+  }
+  if (facts.actions.some((a) => a.id !== "no-action")) facts.actions = facts.actions.filter((a) => a.id !== "no-action");
+
+  let r;
+  const phoneRe = new RegExp(PHONE.source, "g");
+  while ((r = phoneRe.exec(text))) {
+    const s = sentenceAt(sents, r.index);
+    const before = text.slice(Math.max(0, r.index - 12), r.index);
+    if (/fax/i.test(before) || /\bfax\b/i.test(s.text.slice(0, r.index - s.start))) continue;
+    const number = `(${r[1]}) ${r[2]}-${r[3]}`;
+    if (!facts.phones.some((p) => p.number === number)) facts.phones.push({ number, src: { start: r.index, end: r.index + r[0].length }, text: s.text, tty: /\b(TTY|TDD|711)\b/i.test(s.text) });
+  }
+  const tf = new RegExp(TOLLFREE_WORDS.source, "g");
+  while ((r = tf.exec(text))) facts.phones.push({ number: r[0], src: { start: r.index, end: r.index + r[0].length }, text: sentenceAt(sents, r.index).text });
+
+  const moneyRe = new RegExp(MONEY.source, "g");
+  while ((r = moneyRe.exec(text))) {
+    const s = sentenceAt(sents, r.index);
+    facts.amounts.push({ amount: r[0].replace(/\s/g, ""), src: { start: r.index, end: r.index + r[0].length }, text: s.text });
+  }
+  const idRe = new RegExp(ID_LABEL.source, "gi");
+  while ((r = idRe.exec(text))) {
+    const vStart = r.index + r[0].lastIndexOf(r[2]);
+    facts.ids.push({ label: r[1], masked: mask(r[2]), src: { start: vStart, end: vStart + r[2].length } });
+  }
+  const urlRe = new RegExp(URL.source, "gi");
+  while ((r = urlRe.exec(text))) {
+    if (/@/.test(text.slice(Math.max(0, r.index - 1), r.index))) continue; // part of an email address
+    facts.links.push({ url: r[0], src: { start: r.index, end: r.index + r[0].length } });
+  }
+  return facts;
+}
