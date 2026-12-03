@@ -2,6 +2,8 @@
 
 **Understand an official letter or text message: what it is, what to do, and by when. Private: nothing leaves your device.**
 
+**Try it: https://techbeast34.github.io/plain-letter/** (add `#example` to see a sample letter)
+
 <p>
 <img src="docs/shot-en.png" width="260" alt="A Medicaid renewal letter explained: fill out and sign the form by Thursday, December 3, 2026 (in 13 days); coverage ends December 31 if not.">
 <img src="docs/shot-es.png" width="260" alt="The same letter in Spanish, explained in Spanish.">
