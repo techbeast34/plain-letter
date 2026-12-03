@@ -88,6 +88,11 @@ function readAloud(btn) {
   }
   const u = new SpeechSynthesisUtterance(parts.join(". ").replace(/\.\s*\./g, ".").replace(/[“”"]/g, ""));
   u.lang = L.voice;
+  // Only voices that run on the device: some browsers offer online voices that send the text to a server.
+  const local = speechSynthesis.getVoices().filter((v) => v.localService);
+  const voice = local.find((v) => v.lang === L.voice) || local.find((v) => v.lang.startsWith(L.voice.slice(0, 2)));
+  if (!voice) { btn.textContent = L.noVoice; btn.disabled = true; return; }
+  u.voice = voice;
   u.rate = 0.9;
   u.onend = () => { btn.textContent = L.readAloud; };
   btn.textContent = L.stopReading;

