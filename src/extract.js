@@ -67,7 +67,11 @@ function letterDate(text, dates, sents) {
     if (LETTER_DATE_CUE.test(before) || LETTER_DATE_CUE.test(s.text.slice(0, 30))) return d;
   }
   // Otherwise: a date alone near the top (first 300 chars) with no deadline words around it.
-  const top = dates.find((d) => d.start < 300 && !DEADLINE_CUE.test(sentenceAt(sents, d.start).text));
+  // A letter's own date is printed on a short line by itself ("March 2, 2027" or "Date: 03/02/2027"), never inside a sentence.
+  const top = dates.find((d) => {
+    const st = sentenceAt(sents, d.start).text;
+    return d.start < 300 && st.length < 40 && !DEADLINE_CUE.test(st) && !EVENT_CUE.test(st);
+  });
   return top ? { ...top, guessed: true } : null;
 }
 
@@ -133,9 +137,15 @@ export function analyze(text, today) {
     // ("We have scheduled an interview for you:").
     const labelled = /^\s*(?:date|fecha|when|cuándo|day|día)\s*:/i.test(s.text) || s.text.replace(d.text, "").replace(/[\s,.]/g, "").length < 12;
     const ctx = labelled ? sents.filter((x) => x.end <= s.start && s.start - x.end < 250).slice(-3).map((x) => x.text).join(" ") + " " + s.text : s.text;
-    const isEvent = EVENT_CUE.test(ctx) && !/\b(request|ask for)\b[^.]{0,20}\bhearing\b/i.test(s.text);
-    const isDeadline = DEADLINE_CUE.test(ctx) || LOSS_CUE.test(ctx);
-    const item = { date: d.date, key: toKey(d.date), src: { start: d.start, end: d.end }, sentence: { start: s.start, end: s.end }, text: s.text, loss: LOSS_CUE.test(s.text) };
+    // The words right before a date decide most cases: "by / before / no later than DATE" is a deadline, and
+    // "disconnected / ends / terminated ... on DATE" is the day something is lost, not an appointment.
+    const pre = text.slice(Math.max(0, d.start - 30), d.start);
+    const byDate = /\b(?:by|before|no later than|not later than|on or before|until|due|antes del?|a más tardar(?: el)?|hasta el)\s*$/i.test(pre);
+    const clause = s.text.slice(0, Math.max(0, d.start - s.start)).split(/[,;]|\bunless\b|\bif\b|\ba menos que\b|\bsi\b/i).pop();
+    const lossHere = LOSS_CUE.test(clause);
+    const isEvent = !byDate && !lossHere && EVENT_CUE.test(ctx) && !/\b(request|ask for)\b[^.]{0,20}\bhearing\b/i.test(s.text);
+    const isDeadline = byDate || lossHere || DEADLINE_CUE.test(ctx) || LOSS_CUE.test(ctx);
+    const item = { date: d.date, key: toKey(d.date), src: { start: d.start, end: d.end }, sentence: { start: s.start, end: s.end }, text: s.text, loss: byDate ? lossHere : LOSS_CUE.test(s.text) };
     if (isEvent) facts.events.push(item);
     else if (isDeadline) facts.deadlines.push(item);
   }

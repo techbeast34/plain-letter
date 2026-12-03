@@ -188,3 +188,16 @@ test("a date alone on its line under a 'Date:' label", () => {
   const f = analyze("Notice Date: September 11, 2020\nWe have scheduled an interview for you:\nDate:\n\nMonday, September 21, 2020\nTime: 9:30 a.m.", ymd(2020, 8, 12));
   assert.deepEqual(f.events.map((e) => e.key), ["2020-09-21"]);
 });
+
+// Found by the GPU heater loop (model-written letters), 2026-12-03.
+test("'scheduled to be disconnected on X unless paid by Y': Y is the deadline, X the loss date", () => {
+  const f = analyze("Your utility service is scheduled to be disconnected on December 1, 2026, unless payment is received by November 18, 2026.", ymd(2026, 10, 10));
+  assert.deepEqual(f.events, []);
+  assert.deepEqual(f.deadlines.map((d) => [d.key, d.loss]), [["2026-11-18", false], ["2026-12-01", true]]);
+});
+
+test("jury summons: appear on X is an event, notify by Y is a deadline", () => {
+  const f = analyze("You are hereby summoned to appear in court on January 18, 2027, at 10:00 a.m. for jury duty. If you cannot serve, you must notify the court in writing by January 10, 2027.", ymd(2026, 11, 1));
+  assert.deepEqual(f.events.map((e) => e.key), ["2027-01-18"]);
+  assert.deepEqual(f.deadlines.map((d) => d.key), ["2027-01-10"]);
+});
