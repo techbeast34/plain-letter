@@ -11,6 +11,8 @@ Paste a letter, or take a photo of it, and Plain Letter tells you:
 - **Who to contact**: the phone numbers on the letter (fax numbers are skipped). Your case numbers appear with only the last 4 digits shown.
 - **Scam warning signs**, each explained in plain words: gift cards, crypto, "reply Y", made-up links like `ezpass-columbia-tollpay.xyz`, and threats of arrest.
 
+**English and Spanish.** It reads letters in either language (including bilingual ones) and explains them in the letter's language, with a switch for the other. The Spanish version is called *Carta Clara*.
+
 Every fact has a **"Show me where"** button that highlights the exact sentence in the letter, so you never have to take the tool's word for it.
 
 ## Why
@@ -35,7 +37,7 @@ Open `index.html` through any static web server:
 python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
-Add `#example` to the address to see a sample letter (`#example=toll-smish` shows a scam text).
+Add `#example` to the address to see a sample letter. `#example=toll-smish` shows a scam text, and `#example=es-medicaid-renovacion` shows a Spanish letter.
 
 Photos and PDFs are read on the device with [tesseract.js](https://github.com/naptha/tesseract.js) and [pdf.js](https://mozilla.github.io/pdf.js/), which are downloaded the first time you use them. The picture itself never leaves the device.
 
@@ -43,7 +45,7 @@ Photos and PDFs are read on the device with [tesseract.js](https://github.com/na
 
 - It reads words. It **can miss things or be wrong**, especially with blurry photos. Always check the dates against the letter. The "Show me where" button is there for exactly that.
 - It is **not legal advice**. If you might lose benefits, housing or money, free legal aid may help: call **211** in the US.
-- For now it understands US-style English letters only.
+- For now it understands US-style letters in English and Spanish. The Spanish wording was written by an AI: corrections from native speakers are very welcome.
 - If a message shows scam warning signs, contact the office using a number you already know, never one from the message.
 
 ## Develop
@@ -57,7 +59,8 @@ node --test test/*.test.js     # rules engine tests (Node 20+), no dependencies
 - `src/kinds.js`: what kind of letter it is (explainable keyword scoring)
 - `src/scam.js`: scam warning signs
 - `src/ui.js`: the page (user text is only inserted as text, never as HTML)
-- `src/ocr.js`: photo and PDF reading
+- `src/i18n.js`: every word the person reads, in English and Spanish
+- `src/ocr.js`: photo and PDF reading (Spanish letters are read with Spanish + English text recognition)
 - `test/letters/`: made-up sample letters. **Adding real-world letter patterns (with all personal details removed) is the most useful contribution.**
 - `test/ocr/run.html?f=medicaid-renewal.png`: an in-browser check that reads the sample photo
 

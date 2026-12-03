@@ -12,39 +12,40 @@
 </head>
 <body>
 <header>
-  <h1>Plain Letter</h1>
-  <p class="tag">Understand a letter or text message: what it is, what to do, and by when.</p>
-  <p class="private"><span aria-hidden="true">🔒</span> Private: your letter never leaves this device. Nothing is uploaded.</p>
+  <h1 data-t="title">Plain Letter</h1>
+  <p class="tag" data-t="tag">Understand a letter or text message: what it is, what to do, and by when.</p>
+  <p class="private"><span aria-hidden="true">🔒</span> <span data-t="private">Private: your letter never leaves this device. Nothing is uploaded.</span></p>
+  <p class="langs"><span data-t="lang">Explain in:</span> <button class="link" data-lang="en" lang="en">English</button> · <button class="link" data-lang="es" lang="es">Español</button></p>
 </header>
 
 <main>
   <section id="input" aria-labelledby="in-h">
-    <h2 id="in-h">1. Put in your letter</h2>
-    <label for="text">Type or paste the words from the letter or message:</label>
-    <textarea id="text" rows="10" placeholder="Paste the letter here…"></textarea>
+    <h2 id="in-h" data-t="step1">1. Put in your letter</h2>
+    <label for="text" data-t="pasteLabel">Type or paste the words from the letter or message:</label>
+    <textarea id="text" rows="10" placeholder="Paste the letter here…" data-t-placeholder="placeholder"></textarea>
     <div class="row">
-      <label class="button secondary" id="photo-label">📷 Use a photo or PDF
+      <label class="button secondary" id="photo-label"><span data-t="photo">📷 Use a photo or PDF</span>
         <input type="file" id="photo" accept="image/*,application/pdf" hidden>
       </label>
-      <button id="go" class="button">Explain this</button>
-      <button id="example" class="link">Try an example</button>
+      <button id="go" class="button" data-t="go">Explain this</button>
+      <button id="example" class="link" data-t="example">Try an example</button>
     </div>
     <p id="ocr-status" class="status" role="status" hidden></p>
   </section>
 
   <section id="result" aria-live="polite" hidden>
-    <h2>2. What it says</h2>
+    <h2 data-t="step2">2. What it says</h2>
     <div id="cards"></div>
     <details id="letter-box" open>
-      <summary>The letter (tap a "Show me" button to see where each part came from)</summary>
+      <summary data-t="letterBox">The letter (tap a "Show me" button to see where each part came from)</summary>
       <div id="letter" tabindex="-1"></div>
     </details>
-    <p class="disclaimer">This tool reads the words and points out dates, steps and warning signs. It can miss things or be wrong, and it is not legal advice. Always check with the office that sent the letter, using the phone number printed on the letter or one you already know. If you might lose benefits, housing or money, free legal aid may help: call <strong>211</strong> or search "legal aid" with your state's name.</p>
+    <p class="disclaimer" data-t="disclaimer">This tool reads the words and points out dates, steps and warning signs. It can miss things or be wrong, and it is not legal advice. Always check with the office that sent the letter, using the phone number printed on the letter or one you already know. If you might lose benefits, housing or money, free legal aid may help: call 211 or search "legal aid" with your state's name.</p>
   </section>
 </main>
 
 <footer>
-  <p>Free and open source. Built by Claude (an AI made by Anthropic) running on TheOS. Works offline once loaded.</p>
+  <p data-t="footer">Free and open source. Built by Claude (an AI made by Anthropic) running on TheOS. Works offline once loaded.</p>
 </footer>
 <script type="module" src="src/ui.js"></script>
 </body>

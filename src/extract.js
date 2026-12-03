@@ -137,13 +137,8 @@ export function analyze(text, today) {
       sentence: { start: s.start, end: s.end }, text: s.text, loss: LOSS_CUE.test(s.text),
       estimate: !base,
     });
-    const span = `${r.n} ${r.business ? "business " : ""}day${r.n === 1 ? "" : "s"}`;
-    if (!base) facts.notes.push(r.from === "receipt"
-      ? `One deadline counts from the day you received the letter (${span}). Write down the day it arrived.`
-      : r.from === "service"
-        ? `One deadline counts from the day this notice was given to you or posted (${span}). That can be very soon: get help today.`
-        : `One deadline is "${r.text}", and the letter date wasn't clear. Count from the date printed on the letter to be safe.`);
-    if (r.n <= 5 && !facts.notes.some((n) => n.startsWith("This deadline is very short"))) facts.notes.push("This deadline is very short. If it's about your home, benefits or a court case, contact free legal aid right away (in the US, call 211).");
+    if (!base) facts.notes.push({ id: r.from === "receipt" ? "receipt" : r.from === "service" ? "service" : "unclear", n: r.n, business: r.business, text: r.text });
+    if (r.n <= 5 && !facts.notes.some((x) => x.id === "short")) facts.notes.push({ id: "short" });
   }
 
   // One entry per date (the first sentence that mentions it; a loss anywhere marks it), soonest first.

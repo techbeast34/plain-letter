@@ -41,10 +41,10 @@ export function scamFlags(text) {
     const tld = m[2].toLowerCase();
     if (host.includes("@") || /\.(pdf|jpg|png)$/.test(host)) continue;
     const src = { start: m.index, end: m.index + m[0].length };
-    if (SHORTENERS.test(host)) flags.push({ id: "short-link", weight: 2, say: `Uses a shortened link (${host}) that hides where it really goes.`, src });
-    else if (BRAND_WORDS.test(host) && !/\.(gov|us)$/.test(host) && tld !== "com") flags.push({ id: "lookalike", weight: 3, say: `The link "${host}" uses a name you'd trust but isn't an official address. Don't tap it.`, src });
-    else if (ODD_TLD.test(tld)) flags.push({ id: "odd-domain", weight: 2, say: `The link ends in ".${tld}", which official offices don't use.`, src });
-    else if (/[a-z]+-[a-z]+-?(?:pay|toll|service|verify|secure|update|login)/i.test(host)) flags.push({ id: "lookalike", weight: 2, say: `The link "${host}" looks made up to seem official.`, src });
+    if (SHORTENERS.test(host)) flags.push({ id: "short-link", weight: 2, say: `Uses a shortened link (${host}) that hides where it really goes.`, src, host, tld });
+    else if (BRAND_WORDS.test(host) && !/\.(gov|us)$/.test(host) && tld !== "com") flags.push({ id: "lookalike", weight: 3, say: `The link "${host}" uses a name you'd trust but isn't an official address. Don't tap it.`, src, host, tld });
+    else if (ODD_TLD.test(tld)) flags.push({ id: "odd-domain", weight: 2, say: `The link ends in ".${tld}", which official offices don't use.`, src, host, tld });
+    else if (/[a-z]+-[a-z]+-?(?:pay|toll|service|verify|secure|update|login)/i.test(host)) flags.push({ id: "lookalike", weight: 2, say: `The link "${host}" looks made up to seem official.`, src, host, tld });
   }
   const score = flags.reduce((s, f) => s + f.weight, 0);
   const level = score >= 4 ? "high" : score >= 2 ? "some" : "none";

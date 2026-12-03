@@ -73,7 +73,7 @@ test("SNAP interview + relative deadline", () => {
   assert.equal(f.events[0].key, "2027-01-21");
   assert.equal(f.deadlines[0].key, "2027-01-18", "10 days from Jan 8");
   assert.ok(f.deadlines.some((d) => d.estimate && d.relative.from === "receipt"));
-  assert.ok(f.notes.some((n) => /day you received/.test(n)));
+  assert.ok(f.notes.some((n) => n.id === "receipt"));
   assert.ok(f.phones.some((p) => p.number === "(555) 301-7788"));
 });
 
@@ -107,8 +107,8 @@ test("eviction: rent period isn't a deadline; 3 days after service is urgent", (
   assert.equal(f.kind.id, "housing");
   assert.ok(!f.deadlines.some((d) => d.key === "2027-03-01" || d.key === "2027-03-31"));
   assert.equal(f.deadlines[0].relative.from, "service");
-  assert.ok(f.notes.some((n) => /given to you or posted/.test(n)));
-  assert.ok(f.notes.some((n) => /very short/.test(n)));
+  assert.ok(f.notes.some((n) => n.id === "service"));
+  assert.ok(f.notes.some((n) => n.id === "short"));
   assert.ok(f.actions.some((a) => a.ids.includes("move-out")));
 });
 
