@@ -49,10 +49,10 @@ function sentenceAt(sents, pos) {
   return sents.find((s) => pos >= s.start && pos < s.end) || { start: pos, end: pos, text: "" };
 }
 
-const DEADLINE_CUE = /\b(by|before|no later than|not later than|on or before|due|deadline|must|until|expires?|ends?|last day|respond|return|submit|send|pay|appeal|request a (?:fair )?hearing|or (?:your|you))\b/i;
-const LETTER_DATE_CUE = /\b(date of (?:this )?notice|notice date|date mailed|mailing date|date issued|issue date|letter date|^date)\b/i;
-const EVENT_CUE = /\b(hearing|appointment|interview|court|appear|scheduled|meeting)\b/i;
-const LOSS_CUE = /\b(end|ends|stop|stopped|terminat|close|closed|cancel|lose|lost|disconnect|shut ?off|evict|reduc|denied|suspend)/i;
+const DEADLINE_CUE = /\b(by|before|no later than|not later than|on or before|due|deadline|must|until|expires?|ends?|last day|respond|return|submit|send|pay|appeal|request a (?:fair )?hearing|or (?:your|you)|antes del?|a más tardar|fecha límite|vence|vencimiento|debe|tiene que|devuelva|envíe|pague|apelar|solicitar una audiencia|hasta el)\b/i;
+const LETTER_DATE_CUE = /\b(date of (?:this )?notice|notice date|date mailed|mailing date|date issued|issue date|letter date|^date|fecha del aviso|fecha de este aviso|fecha de la carta|fecha de envío|^fecha)\b/i;
+const EVENT_CUE = /\b(hearing|appointment|interview|court|appear|scheduled|meeting|entrevista|cita|audiencia|tribunal|presentarse|programad[ao])\b/i;
+const LOSS_CUE = /\b(end|ends|stop|stopped|terminat|close|closed|cancel|lose|lost|disconnect|shut ?off|evict|reduc|denied|suspend|termina|cancela|perder|perderá|desconect|corte de|corte del|desaloj|negad|suspende)/i;
 
 // Which date is the date of the letter itself?
 function letterDate(text, dates, sents) {
@@ -66,24 +66,34 @@ function letterDate(text, dates, sents) {
   return top || null;
 }
 
+// Each action has an English and a Spanish pattern; labels are translated in the page.
 const ACTIONS = [
-  { id: "return-form", re: /\b(?:complete|fill (?:out|in)|sign)\b[^.]{0,60}\b(?:form|renewal|application|packet|page)/i, label: "Fill out and sign the form" },
-  { id: "send-docs", re: /\b(?:send|submit|provide|return|upload|mail|fax|bring)\b[^.]{0,80}\b(?:proof|documents?|verification|pay stubs?|statements?|form|renewal|copy|copies|information)/i, label: "Send the papers they ask for" },
-  { id: "call", re: /\b(?:call|contact|phone)\b[^.]{0,40}\b(?:us|office|caseworker|worker|agency|number|at)\b/i, label: "Call them" },
-  { id: "pay", re: /\b(?:pay(?! ?stubs?| ?checks?| period| date)|payment of|amount due|balance due|past due)\b/i, label: "Pay an amount" },
-  { id: "appeal", re: /\b(?:appeal|fair hearing|request a hearing|ask for a hearing|disagree)\b/i, label: "You can appeal if you disagree" },
-  { id: "appear", re: /\b(?:appear|attend|report to|scheduled (?:for|on)|interview (?:is|on)|hearing (?:is|on|will be))\b/i, label: "Show up for an appointment or hearing" },
-  { id: "dispute", re: /\bdispute\b/i, label: "You can dispute it (ask them to prove you owe it)" },
-  { id: "move-out", re: /\b(?:deliver up possession|surrender possession|vacate|move out|quit the premises)\b/i, label: "They want you to pay or move out. Get legal help before you move" },
-  { id: "report-change", re: /\breport (?:any )?changes?\b/i, label: "Report changes" },
-  { id: "no-action", re: /\b(?:no action is needed|you do not need to do anything|no need to (?:do anything|respond)|no further action)\b/i, label: "No action is needed" },
+  { id: "return-form", re: /(?:\b(?:complete|fill (?:out|in)|sign)\b[^.]{0,60}\b(?:form|renewal|application|packet|page))|(?:\b(?:complete|llene|firme|rellene)\b[^.]{0,60}\b(?:formulario|renovación|solicitud|paquete))/i, label: "Fill out and sign the form" },
+  { id: "send-docs", re: /(?:\b(?:send|submit|provide|return|upload|mail|fax|bring)\b[^.]{0,80}\b(?:proof|documents?|verification|pay stubs?|statements?|form|renewal|copy|copies|information))|(?:\b(?:envíe|entregue|presente|devuelva|traiga|proporcione)\b[^.]{0,80}\b(?:prueba|comprobante|documentos?|verificación|talones de pago|formulario|copias?|información))/i, label: "Send the papers they ask for" },
+  { id: "call", re: /(?:\b(?:call|contact|phone)\b[^.]{0,40}\b(?:us|office|caseworker|worker|agency|number|at)\b)|(?:\b(?:llame|llámenos|comuníquese|contacte)\b)/i, label: "Call them" },
+  { id: "pay", re: /(?:\b(?:pay(?! ?stubs?| ?checks?| period| date)|payment of|amount due|balance due|past due)\b)|(?:\b(?:pague|(?<!talones de )pago de|cantidad adeudada|saldo vencido|monto adeudado|saldo pendiente)\b)/i, label: "Pay an amount" },
+  { id: "appeal", re: /(?:\b(?:appeal|fair hearing|request a hearing|ask for a hearing|disagree)\b)|(?:\b(?:apelar|apelación|audiencia imparcial|solicitar una audiencia|no está de acuerdo))/i, label: "You can appeal if you disagree" },
+  { id: "appear", re: /(?:\b(?:appear|attend|report to|scheduled (?:for|on)|interview (?:is|on)|hearing (?:is|on|will be))\b)|(?:\b(?:preséntese|presentarse|asistir|su entrevista (?:es|será)|programad[ao] para))/i, label: "Show up for an appointment or hearing" },
+  { id: "dispute", re: /(?:\bdispute\b)|(?:\b(?:disputar|disputa)\b)/i, label: "You can dispute it (ask them to prove you owe it)" },
+  { id: "move-out", re: /(?:\b(?:deliver up possession|surrender possession|vacate|move out|quit the premises)\b)|(?:\b(?:desocupar|desaloje|entregar la posesión|mudarse)\b)/i, label: "They want you to pay or move out. Get legal help before you move" },
+  { id: "report-change", re: /(?:\breport (?:any )?changes?\b)|(?:\breport(?:e|ar) (?:cualquier )?cambios?\b)/i, label: "Report changes" },
+  { id: "no-action", re: /(?:\b(?:no action is needed|you do not need to do anything|no need to (?:do anything|respond)|no further action)\b)|(?:\b(?:no necesita hacer nada|no se requiere ninguna acción|no tiene que hacer nada)\b)/i, label: "No action is needed" },
 ];
 
 const PHONE = /(?:\+?1[\s.-]?)?\(?\b([2-9]\d{2})\)?[\s.-]?(\d{3})[\s.-]?(\d{4})\b/g;
 const TOLLFREE_WORDS = /\b1-?8(?:00|33|44|55|66|77|88)-[A-Z]{3,}/g;
 const MONEY = /\$\s?\d{1,3}(?:,\d{3})*(?:\.\d{2})?|\$\s?\d+(?:\.\d{2})?/g;
-const ID_LABEL = /\b(case (?:number|no\.?|#)|client id|member id|recipient id|account (?:number|no\.?|#)|social security number|ssn|medicaid id|claim (?:number|no\.?|#)|reference (?:number|no\.?|#)|notice (?:number|no\.?|#)|docket (?:number|no\.?))\s*[:#]?\s*([A-Z0-9][A-Z0-9-]{3,})/gi;
+const ID_LABEL = /\b(case (?:number|no\.?|#)|client id|member id|recipient id|account (?:number|no\.?|#)|social security number|ssn|medicaid id|claim (?:number|no\.?|#)|reference (?:number|no\.?|#)|notice (?:number|no\.?|#)|docket (?:number|no\.?)|número de caso|número de cuenta|número de seguro social|número de referencia|número de identificación)\s*[:#]?\s*([A-Z0-9][A-Z0-9-]{3,})/gi;
 const URL = /\b(?:https?:\/\/)?(?:[a-z0-9-]+\.)+(?:gov|com|org|net|us|info|xyz|top|io|co|me|live|site|online|click|link|ly)(?:\/[^\s)]*)?/gi;
+
+// Which language is the letter mostly in? ("en" or "es"; bilingual letters count words of each.)
+export function language(text) {
+  const t = ` ${text.toLowerCase()} `;
+  const count = (ws) => ws.reduce((n, w) => n + (t.split(` ${w} `).length - 1), 0);
+  const es = count(["de", "la", "que", "el", "su", "para", "usted", "los", "las", "por", "una", "con", "si", "del"]);
+  const en = count(["the", "you", "your", "to", "of", "and", "if", "for", "we", "this", "is", "will", "by"]);
+  return es > en ? "es" : "en";
+}
 
 export function mask(id) {
   const s = id.replace(/[^A-Z0-9]/gi, "");
@@ -95,7 +105,7 @@ export function analyze(text, today) {
   const sents = sentences(text);
   const dates = findDates(text);
   const ld = letterDate(text, dates, sents);
-  const facts = { kind: classify(text), letterDate: ld, deadlines: [], events: [], actions: [], phones: [], amounts: [], ids: [], links: [], scam: scamFlags(text), notes: [] };
+  const facts = { lang: language(text), kind: classify(text), letterDate: ld, deadlines: [], events: [], actions: [], phones: [], amounts: [], ids: [], links: [], scam: scamFlags(text), notes: [] };
 
   // Dates that describe a period ("March 1 through March 31") or a past fact ("as of Feb 3") aren't deadlines.
   const skip = new Set();
@@ -111,7 +121,7 @@ export function analyze(text, today) {
     if (skip.has(d.start)) continue;
     const s = sentenceAt(sents, d.start);
     const isEvent = EVENT_CUE.test(s.text) && !/\b(request|ask for)\b[^.]{0,20}\bhearing\b/i.test(s.text);
-    const isDeadline = DEADLINE_CUE.test(s.text);
+    const isDeadline = DEADLINE_CUE.test(s.text) || LOSS_CUE.test(s.text);
     const item = { date: d.date, key: toKey(d.date), src: { start: d.start, end: d.end }, sentence: { start: s.start, end: s.end }, text: s.text, loss: LOSS_CUE.test(s.text) };
     if (isEvent) facts.events.push(item);
     else if (isDeadline) facts.deadlines.push(item);

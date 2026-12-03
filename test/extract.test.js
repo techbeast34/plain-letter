@@ -126,3 +126,24 @@ test("debt collector: 'as of' date ignored, dispute offered", () => {
   assert.deepEqual(f.deadlines.map((d) => d.key), ["2027-07-06"]);
   assert.ok(f.actions.some((a) => a.ids.includes("dispute")));
 });
+
+test("Spanish Medicaid renewal", () => {
+  const f = analyze(letter("es-medicaid-renovacion"), today);
+  assert.equal(f.lang, "es");
+  assert.equal(f.kind.id, "health-renewal");
+  assert.equal(toKey(f.letterDate.date), "2026-11-03");
+  assert.deepEqual(f.deadlines.map((d) => d.key), ["2026-12-03", "2026-12-31", "2027-02-01"]);
+  assert.ok(f.deadlines[1].loss);
+  const ids = f.actions.flatMap((a) => a.ids);
+  for (const id of ["return-form", "send-docs", "call", "appeal"]) assert.ok(ids.includes(id), id);
+  assert.ok(!ids.includes("pay"), "talones de pago is not a payment");
+  assert.equal(f.scam.level, "none");
+});
+
+test("Spanish toll scam text", () => {
+  const f = analyze(letter("es-peaje-estafa"), today);
+  assert.equal(f.lang, "es");
+  assert.equal(f.kind.id, "toll-dmv");
+  assert.equal(f.scam.level, "high");
+  for (const id of ["urgent", "reply-code", "lookalike"]) assert.ok(f.scam.flags.some((x) => x.id === id), id);
+});
