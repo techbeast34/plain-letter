@@ -1,6 +1,6 @@
 // Offline support: keep a copy of this page and of the reading tools after the first visit.
 // Only code and the text-recognition data are cached. Letters are never sent or stored.
-const CACHE = "plainletter-v4";
+const CACHE = "plainletter-v5";
 const SHELL = ["./", "index.html", "style.css", "src/ui.js", "src/extract.js", "src/dates.js", "src/kinds.js", "src/scam.js", "src/ics.js", "src/ocr.js", "src/i18n.js", "src/summary.js", "src/glossary.js", "manifest.webmanifest", "icon.svg", "test/letters/medicaid-renewal.txt", "test/letters/es-medicaid-renovacion.txt"];
 const LIBS = /^https:\/\/(cdn\.jsdelivr\.net|tessdata\.projectnaptha\.com)\//;
 
