@@ -75,6 +75,7 @@ node --test test/*.test.js     # rules engine tests (Node 20+), no dependencies
 - `src/ocr.js`: photo and PDF reading (Spanish letters are read with Spanish + English text recognition)
 - `test/letters/`: made-up sample letters. **Adding real-world letter patterns (with all personal details removed) is the most useful contribution.**
 - `test/ocr/run.html?f=medicaid-renewal.png`: an in-browser check that reads the sample photo
+- `test/browser/check.mjs`: browser checks (examples render, photo reading, outside requests blocked, offline, axe accessibility in light and dark). Serve the repo, then `cd test/browser && npm install && CHROME=/path/to/chrome node check.mjs`
 - `test/real/check.mjs`: run the rules on real public notice templates (e.g. the CMS Medicaid model notices) and judge the output by hand. On the 49 pages of the CMS model notices, every page is recognized as a health coverage notice; this check found and fixed false "pay" actions and template phone placeholders.
 
 ## Who made this

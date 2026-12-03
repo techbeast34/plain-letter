@@ -52,3 +52,5 @@ footer { color: var(--muted); font-size: .85rem; padding-bottom: 2rem; margin-to
 .card.short { border: 2px solid var(--accent); }
 .card.short .big { font-size: 1.2rem; }
 .card.short .button { margin-top: .5rem; }
+a { color: var(--accent); }
+#letter:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
