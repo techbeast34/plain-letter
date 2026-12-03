@@ -73,6 +73,8 @@ const ACTIONS = [
   { id: "pay", re: /\b(?:pay(?! ?stubs?| ?checks?| period| date)|payment of|amount due|balance due|past due)\b/i, label: "Pay an amount" },
   { id: "appeal", re: /\b(?:appeal|fair hearing|request a hearing|ask for a hearing|disagree)\b/i, label: "You can appeal if you disagree" },
   { id: "appear", re: /\b(?:appear|attend|report to|scheduled (?:for|on)|interview (?:is|on)|hearing (?:is|on|will be))\b/i, label: "Show up for an appointment or hearing" },
+  { id: "dispute", re: /\bdispute\b/i, label: "You can dispute it (ask them to prove you owe it)" },
+  { id: "move-out", re: /\b(?:deliver up possession|surrender possession|vacate|move out|quit the premises)\b/i, label: "They want you to pay or move out. Get legal help before you move" },
   { id: "report-change", re: /\breport (?:any )?changes?\b/i, label: "Report changes" },
   { id: "no-action", re: /\b(?:no action is needed|you do not need to do anything|no need to (?:do anything|respond)|no further action)\b/i, label: "No action is needed" },
 ];
@@ -95,9 +97,18 @@ export function analyze(text, today) {
   const ld = letterDate(text, dates, sents);
   const facts = { kind: classify(text), letterDate: ld, deadlines: [], events: [], actions: [], phones: [], amounts: [], ids: [], links: [], scam: scamFlags(text), notes: [] };
 
+  // Dates that describe a period ("March 1 through March 31") or a past fact ("as of Feb 3") aren't deadlines.
+  const skip = new Set();
+  dates.forEach((d, i) => {
+    const next = dates[i + 1];
+    if (next && /^\s*(?:through|thru|to|-|\u2013|\u2014)\s*$/i.test(text.slice(d.end, next.start))) { skip.add(d.start); skip.add(next.start); }
+    if (/(?:period of|from|as of|since|dated|beginning|starting|born|effective)\s*$/i.test(text.slice(Math.max(0, d.start - 25), d.start))) skip.add(d.start);
+  });
+
   // Absolute deadlines and events.
   for (const d of dates) {
     if (ld && d.start === ld.start) continue;
+    if (skip.has(d.start)) continue;
     const s = sentenceAt(sents, d.start);
     const isEvent = EVENT_CUE.test(s.text) && !/\b(request|ask for)\b[^.]{0,20}\bhearing\b/i.test(s.text);
     const isDeadline = DEADLINE_CUE.test(s.text);
@@ -116,17 +127,22 @@ export function analyze(text, today) {
       sentence: { start: s.start, end: s.end }, text: s.text, loss: LOSS_CUE.test(s.text),
       estimate: !base,
     });
+    const span = `${r.n} ${r.business ? "business " : ""}day${r.n === 1 ? "" : "s"}`;
     if (!base) facts.notes.push(r.from === "receipt"
-      ? `One deadline counts from the day you received the letter (${r.n} ${r.business ? "business " : ""}days). Write down the day it arrived.`
-      : `One deadline is "${r.text}", and the letter date wasn't clear. Count from the date printed on the letter to be safe.`);
+      ? `One deadline counts from the day you received the letter (${span}). Write down the day it arrived.`
+      : r.from === "service"
+        ? `One deadline counts from the day this notice was given to you or posted (${span}). That can be very soon: get help today.`
+        : `One deadline is "${r.text}", and the letter date wasn't clear. Count from the date printed on the letter to be safe.`);
+    if (r.n <= 5 && !facts.notes.some((n) => n.startsWith("This deadline is very short"))) facts.notes.push("This deadline is very short. If it's about your home, benefits or a court case, contact free legal aid right away (in the US, call 211).");
   }
 
-  // Remove duplicates (same date from the same sentence), sort soonest first.
-  const seen = new Set();
+  // One entry per date (the first sentence that mentions it; a loss anywhere marks it), soonest first.
+  const byKey = new Map();
   facts.deadlines = facts.deadlines.filter((x) => {
-    const k = `${x.key}|${x.sentence.start}`;
-    if (seen.has(k)) return false;
-    seen.add(k);
+    const k = x.key ?? `?${x.sentence.start}`;
+    const prev = byKey.get(k);
+    if (prev) { prev.loss ||= x.loss; return false; }
+    byKey.set(k, x);
     return true;
   }).sort((a, b) => (a.date && b.date ? compare(a.date, b.date) : a.date ? -1 : 1));
   facts.events.sort((a, b) => compare(a.date, b.date));
@@ -168,6 +184,7 @@ export function analyze(text, today) {
   const moneyRe = new RegExp(MONEY.source, "g");
   while ((r = moneyRe.exec(text))) {
     const s = sentenceAt(sents, r.index);
+    if (facts.amounts.some((a) => a.amount === r[0].replace(/\s/g, ""))) continue;
     facts.amounts.push({ amount: r[0].replace(/\s/g, ""), src: { start: r.index, end: r.index + r[0].length }, text: s.text });
   }
   const idRe = new RegExp(ID_LABEL.source, "gi");

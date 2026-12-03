@@ -99,3 +99,30 @@ test("relative deadline survives a line break (photos wrap lines)", () => {
   const r = findRelative("ask for a fair hearing within 90 days of the date of\nthis notice.");
   assert.equal(r[0].from, "notice");
 });
+
+const at = (y, m, d) => ymd(y, m - 1, d);
+
+test("eviction: rent period isn't a deadline; 3 days after service is urgent", () => {
+  const f = analyze(letter("eviction"), at(2027, 3, 3));
+  assert.equal(f.kind.id, "housing");
+  assert.ok(!f.deadlines.some((d) => d.key === "2027-03-01" || d.key === "2027-03-31"));
+  assert.equal(f.deadlines[0].relative.from, "service");
+  assert.ok(f.notes.some((n) => /given to you or posted/.test(n)));
+  assert.ok(f.notes.some((n) => /very short/.test(n)));
+  assert.ok(f.actions.some((a) => a.ids.includes("move-out")));
+});
+
+test("IRS CP2000: one deadline, one amount, SSN masked", () => {
+  const f = analyze(letter("irs-cp2000"), at(2027, 4, 20));
+  assert.equal(f.kind.id, "tax");
+  assert.deepEqual(f.deadlines.map((d) => d.key), ["2027-05-14"]);
+  assert.deepEqual(f.amounts.map((a) => a.amount), ["$1,842.00"]);
+  assert.equal(f.ids[0].masked.slice(-4), "1234");
+});
+
+test("debt collector: 'as of' date ignored, dispute offered", () => {
+  const f = analyze(letter("debt-validation"), at(2027, 6, 5));
+  assert.equal(f.kind.id, "debt");
+  assert.deepEqual(f.deadlines.map((d) => d.key), ["2027-07-06"]);
+  assert.ok(f.actions.some((a) => a.ids.includes("dispute")));
+});

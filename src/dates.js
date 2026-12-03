@@ -98,6 +98,7 @@ export function findRelative(text) {
     let from = "unknown";
     if (/(date|mailing|mailed|issued|sent|print)/.test(tail) && /(notice|letter|this|it was|mailed|mailing)/.test(tail)) from = "notice";
     else if (/(receiv|get this|got this)/.test(tail)) from = "receipt";
+    else if (/(service|served|deliver|posting|posted)/.test(tail)) from = "service";
     out.push({
       n, business: /business|working/i.test(r[3] || ""), from,
       start: r.index, end: r.index + r[0].length, text: r[0].trim(),
