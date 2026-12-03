@@ -94,3 +94,8 @@ test("pay stubs is not a payment; actions grouped by sentence", () => {
   const form = f.actions.find((a) => a.ids.includes("return-form"));
   assert.ok(form.ids.includes("send-docs"));
 });
+
+test("relative deadline survives a line break (photos wrap lines)", () => {
+  const r = findRelative("ask for a fair hearing within 90 days of the date of\nthis notice.");
+  assert.equal(r[0].from, "notice");
+});

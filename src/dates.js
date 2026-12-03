@@ -88,7 +88,7 @@ const NUMWORDS = {
 // from: "notice" (date on the letter), "receipt" (when you got it) or "unknown".
 export function findRelative(text) {
   const out = [];
-  const re = /\b(?:within|in|no later than|not later than|not more than|before)\s+(?:the\s+next\s+)?([a-z-]+|\d{1,3})(?:\s*\((\d{1,3})\))?\s+(calendar\s+|business\s+|working\s+)?days?\b([^.;:\n]{0,80})/gi;
+  const re = /\b(?:within|in|no later than|not later than|not more than|before)\s+(?:the\s+next\s+)?([a-z-]+|\d{1,3})(?:\s*\((\d{1,3})\))?\s+(calendar\s+|business\s+|working\s+)?days?\b([^.;:]{0,80})/gi;
   let r;
   while ((r = re.exec(text))) {
     const word = r[1].toLowerCase();

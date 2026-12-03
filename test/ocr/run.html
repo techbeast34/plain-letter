@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><pre id="out">waiting</pre>
+<script type="module">
+import { readFile } from "../../src/ocr.js";
+import { analyze } from "../../src/extract.js";
+import { ymd } from "../../src/dates.js";
+const out = document.getElementById("out");
+try {
+  const blob = await (await fetch(new URLSearchParams(location.search).get("f"))).blob();
+  const file = new File([blob], "x.png", { type: blob.type });
+  const text = await readFile(file, () => {});
+  const f = analyze(text, ymd(2026, 10, 20));
+  out.textContent = "OCR-OK\n" + JSON.stringify({ kind: f.kind.id, deadlines: f.deadlines.map((d) => d.key), phones: f.phones.map((p) => p.number) }) + "\n---\n" + text;
+} catch (e) { out.textContent = "OCR-FAIL " + e.message; }
+</script>
