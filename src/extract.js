@@ -71,7 +71,7 @@ const ACTIONS = [
   { id: "return-form", re: /(?:\b(?:complete|fill (?:out|in)|sign)\b[^.]{0,60}\b(?:form|renewal|application|packet|page))|(?:\b(?:complete|llene|firme|rellene)\b[^.]{0,60}\b(?:formulario|renovación|solicitud|paquete))/i, label: "Fill out and sign the form" },
   { id: "send-docs", re: /(?:\b(?:send|submit|provide|return|upload|mail|fax|bring)\b[^.]{0,80}\b(?:proof|documents?|verification|pay stubs?|statements?|form|renewal|copy|copies|information))|(?:\b(?:envíe|entregue|presente|devuelva|traiga|proporcione)\b[^.]{0,80}\b(?:prueba|comprobante|documentos?|verificación|talones de pago|formulario|copias?|información))/i, label: "Send the papers they ask for" },
   { id: "call", re: /(?:\b(?:call|contact|phone)\b[^.]{0,40}\b(?:us|office|caseworker|worker|agency|number|at)\b)|(?:\b(?:llame|llámenos|comuníquese|contacte)\b)/i, label: "Call them" },
-  { id: "pay", re: /(?:\b(?:pay(?! ?stubs?| ?checks?| period| date)|payment of|amount due|balance due|past due)\b)|(?:\b(?:pague|(?<!talones de )pago de|cantidad adeudada|saldo vencido|monto adeudado|saldo pendiente)\b)/i, label: "Pay an amount" },
+  { id: "pay", re: /(?:\b(?:pay(?:\s+(?:the|your|this|that|it|now|online|today|in full|by|before|\$))|payment (?:of|is due|due|must)|amount due|balance due|past due|you owe)\b)|(?:\b(?:pague|(?<!talones de )pago de|cantidad adeudada|saldo vencido|monto adeudado|saldo pendiente)\b)/i, label: "Pay an amount" },
   { id: "appeal", re: /(?:\b(?:appeal|fair hearing|request a hearing|ask for a hearing|disagree)\b)|(?:\b(?:apelar|apelación|audiencia imparcial|solicitar una audiencia|no está de acuerdo))/i, label: "You can appeal if you disagree" },
   { id: "appear", re: /(?:\b(?:appear|attend|report to|scheduled (?:for|on)|interview (?:is|on)|hearing (?:is|on|will be))\b)|(?:\b(?:preséntese|presentarse|asistir|su entrevista (?:es|será)|programad[ao] para))/i, label: "Show up for an appointment or hearing" },
   { id: "dispute", re: /(?:\bdispute\b)|(?:\b(?:disputar|disputa)\b)/i, label: "You can dispute it (ask them to prove you owe it)" },
@@ -81,7 +81,7 @@ const ACTIONS = [
 ];
 
 const PHONE = /(?:\+?1[\s.-]?)?\(?\b([2-9]\d{2})\)?[\s.-]?(\d{3})[\s.-]?(\d{4})\b/g;
-const TOLLFREE_WORDS = /\b1-?8(?:00|33|44|55|66|77|88)-[A-Z]{3,}/g;
+const TOLLFREE_WORDS = /\b1-?8(?:00|33|44|55|66|77|88)-(?!X{3})[A-Z]{3,}(?:-[A-Z]{2,})?\b/g; // 1-800-FLOWERS, not 1-800-XXX-XXXX
 const MONEY = /\$\s?\d{1,3}(?:,\d{3})*(?:\.\d{2})?|\$\s?\d+(?:\.\d{2})?/g;
 const ID_LABEL = /\b(case (?:number|no\.?|#)|client id|member id|recipient id|account (?:number|no\.?|#)|social security number|ssn|medicaid id|claim (?:number|no\.?|#)|reference (?:number|no\.?|#)|notice (?:number|no\.?|#)|docket (?:number|no\.?)|número de caso|número de cuenta|número de seguro social|número de referencia|número de identificación)\s*[:#]?\s*([A-Z0-9][A-Z0-9-]{3,})/gi;
 const URL = /\b(?:https?:\/\/)?(?:[a-z0-9-]+\.)+(?:gov|com|org|net|us|info|xyz|top|io|co|me|live|site|online|click|link|ly)(?:\/[^\s)]*)?/gi;
@@ -181,10 +181,12 @@ export function analyze(text, today) {
     const before = text.slice(Math.max(0, r.index - 12), r.index);
     if (/fax/i.test(before) || /\bfax\b/i.test(s.text.slice(0, r.index - s.start))) continue;
     const number = `(${r[1]}) ${r[2]}-${r[3]}`;
-    if (!facts.phones.some((p) => p.number === number)) facts.phones.push({ number, src: { start: r.index, end: r.index + r[0].length }, text: s.text, tty: /\b(TTY|TDD|711)\b/i.test(s.text) });
+    const tty = /\b(?:TTY|TDD|TTD)\b\W{0,4}$/i.test(before);
+    const seenP = facts.phones.find((p) => p.number === number);
+    if (!seenP) facts.phones.push({ number, src: { start: r.index, end: r.index + r[0].length }, text: s.text, tty, ttyAvailable: !tty && /\b(TTY|TDD|711)\b/i.test(s.text) });
   }
   const tf = new RegExp(TOLLFREE_WORDS.source, "g");
-  while ((r = tf.exec(text))) facts.phones.push({ number: r[0], src: { start: r.index, end: r.index + r[0].length }, text: sentenceAt(sents, r.index).text });
+  while ((r = tf.exec(text))) if (!facts.phones.some((p) => p.number === r[0])) facts.phones.push({ number: r[0], tty: false, src: { start: r.index, end: r.index + r[0].length }, text: sentenceAt(sents, r.index).text });
 
   const moneyRe = new RegExp(MONEY.source, "g");
   while ((r = moneyRe.exec(text))) {

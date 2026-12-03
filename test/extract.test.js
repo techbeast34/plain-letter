@@ -147,3 +147,17 @@ test("Spanish toll scam text", () => {
   assert.equal(f.scam.level, "high");
   for (const id of ["urgent", "reply-code", "lookalike"]) assert.ok(f.scam.flags.some((x) => x.id === id), id);
 });
+
+// Patterns seen in CMS model notices (medicaid.gov), December 2026 check.
+test("template placeholders aren't phone numbers; TTY lines marked; no duplicates", () => {
+  const f = analyze("Call us at 1-800-XXX-XXXX (TTY: 1-800-XXX-XXXX). Call 1-800-318-2596 (TTY: 1-855-889-4325). Call 1-800-318-2596 again. Or 1-800-FLOWERS.", today);
+  assert.deepEqual(f.phones.map((p) => [p.number, p.tty]), [["(800) 318-2596", false], ["(855) 889-4325", true], ["1-800-FLOWERS", false]]);
+});
+
+test("'pay' alone isn't a bill; 'pay your bill' and 'you owe' are", () => {
+  const ids = (t) => analyze(t, today).actions.flatMap((a) => a.ids);
+  assert.ok(!ids("Medicaid may pay for care you got in the last 3 months.").includes("pay"));
+  assert.ok(!ids("Send your last 30 days of pay stubs.").includes("pay"));
+  assert.ok(ids("Please pay your bill online.").includes("pay"));
+  assert.ok(ids("You owe $42.00.").includes("pay"));
+});

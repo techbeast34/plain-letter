@@ -124,7 +124,7 @@ function render() {
 
   if (f.phones.length || f.ids.length) {
     cards.append(card("who", L.who,
-      f.phones.length ? el("ul", {}, f.phones.map((p) => el("li", {}, el("a", { href: `tel:${p.number.replace(/[^\d+]/g, "")}` }, p.number), p.tty ? L.tty : "", " ", showMe(p.src)))) : null,
+      f.phones.length ? el("ul", {}, f.phones.map((p) => el("li", {}, el("a", { href: `tel:${p.number.replace(/[^\d+]/g, "")}` }, p.number), p.tty ? L.ttyLine : p.ttyAvailable ? L.tty : "", " ", showMe(p.src)))) : null,
       f.scam.level !== "none" && f.phones.length ? el("p", { class: "note" }, L.dontUse) : null,
       f.ids.length ? el("p", {}, L.haveReady, f.ids.map((i, n) => [n ? ", " : "", `${i.label} ${L.ending} ${i.masked.slice(-4)}`])) : null));
   }
