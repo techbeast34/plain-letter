@@ -31,6 +31,10 @@ function applyStatic() {
   for (const n of document.querySelectorAll("[data-t]")) n.textContent = L[n.dataset.t];
   for (const n of document.querySelectorAll("[data-t-placeholder]")) n.placeholder = L[n.dataset.tPlaceholder];
   document.title = L.title;
+  // Link to the sibling tool. The text is our own constant; it is still built as elements, never as HTML.
+  const sib = document.querySelector("[data-sibling]");
+  const m = sib && /^(.*?)<a href="(https:\/\/[^"]+)">([^<]+)<\/a>(.*)$/.exec(L.sibling || "");
+  if (m) { sib.textContent = ""; sib.append(m[1], el("a", { href: m[2] }, m[3]), m[4]); }
   for (const b of document.querySelectorAll("[data-lang]")) b.setAttribute("aria-pressed", String(b.dataset.lang === lang()));
 }
 
