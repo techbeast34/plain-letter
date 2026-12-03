@@ -1,4 +1,61 @@
-// Reading text from a photo or PDF happens on the device. (Milestone 3: not built yet.)
-export async function readFile() {
-  throw new Error("reading photos isn't ready yet");
+// Read the words from a photo or PDF, on the device. The libraries (tesseract.js for photos,
+// pdf.js for PDFs) are downloaded the first time; the picture itself is never sent anywhere.
+
+const TESS = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs";
+const PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs";
+
+function loadScript(src) {
+  return new Promise((ok, fail) => {
+    if (document.querySelector(`script[src="${src}"]`)) return ok();
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = ok;
+    s.onerror = () => fail(new Error("couldn't load the reader; check the internet connection once"));
+    document.head.append(s);
+  });
+}
+
+let worker = null;
+async function ocr(image, say) {
+  await loadScript(TESS);
+  if (!worker) {
+    say("Getting the text reader ready (only slow the first time)…");
+    worker = await window.Tesseract.createWorker("eng", 1, {
+      logger: (m) => { if (m.status === "recognizing text") say(`Reading the words… ${Math.round(m.progress * 100)}%`); },
+    });
+  }
+  const { data } = await worker.recognize(image);
+  return data.text;
+}
+
+async function pdfText(file, say) {
+  const pdfjs = await import(PDFJS);
+  pdfjs.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const pages = [];
+  for (let n = 1; n <= Math.min(doc.numPages, 10); n++) {
+    say(`Reading page ${n} of ${doc.numPages}…`);
+    const page = await doc.getPage(n);
+    const content = await page.getTextContent();
+    let text = "";
+    for (const item of content.items) text += item.str + (item.hasEOL ? "\n" : " ");
+    if (text.trim().length < 40) {
+      // A scanned page (a picture inside the PDF): draw it and read it like a photo.
+      const view = page.getViewport({ scale: 2 });
+      const canvas = document.createElement("canvas");
+      canvas.width = view.width;
+      canvas.height = view.height;
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport: view }).promise;
+      text = await ocr(canvas, say);
+    }
+    pages.push(text.trim());
+  }
+  return pages.join("\n\n");
+}
+
+export async function readFile(file, say) {
+  if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) return pdfText(file, say);
+  if (!file.type.startsWith("image/")) throw new Error("that isn't a photo or a PDF");
+  return ocr(file, say);
 }
