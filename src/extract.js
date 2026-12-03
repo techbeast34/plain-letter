@@ -6,16 +6,43 @@ import { findDates, findRelative, addDays, addBusinessDays, compare, daysBetween
 import { classify } from "./kinds.js";
 import { scamFlags } from "./scam.js";
 
-// Sentence-ish spans: split on . ! ? and newlines, keep offsets.
+// Sentence spans with offsets. A period only ends a sentence when followed by space (so "$50.00" and
+// "example.com/pay" stay whole) and not after a common abbreviation ("8 a.m.", "Dr."). A single line
+// break ends a sentence only after a short line (headings, "Date: ..."); long lines are treated as
+// wrapped text, which is what photos and PDFs produce.
+const ABBR = /(?:\b(?:a\.m|p\.m|e\.g|i\.e|u\.s|mr|mrs|ms|dr|st|no|vs|etc|inc|jr|sr|dept|ext|approx|[a-z]))$/i;
 export function sentences(text) {
   const out = [];
-  const re = /[^.!?\n]+(?:[.!?]+|\n|$)/g;
-  let r;
-  while ((r = re.exec(text))) {
-    if (!r[0].trim()) { if (r[0] === "") re.lastIndex++; continue; }
-    const lead = r[0].length - r[0].trimStart().length;
-    out.push({ start: r.index + lead, end: r.index + r[0].trimEnd().length, text: r[0].trim() });
+  let start = 0;
+  const flush = (end) => {
+    const raw = text.slice(start, end);
+    const t = raw.trim();
+    if (t) {
+      const lead = raw.length - raw.trimStart().length;
+      out.push({ start: start + lead, end: start + lead + t.length, text: t });
+    }
+    start = end;
+  };
+  let lineStart = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === "\n") {
+      const lineLen = i - lineStart;
+      lineStart = i + 1;
+      if (text[i + 1] === "\n" || lineLen < 55 || /[:;]\s*$/.test(text.slice(i - 2, i))) flush(i + 1);
+      continue;
+    }
+    if (c === "." || c === "!" || c === "?") {
+      let j = i;
+      while (j + 1 < text.length && /[.!?)"'\u201d\u2019]/.test(text[j + 1])) j++;
+      const next = text[j + 1];
+      if (next !== undefined && !/\s/.test(next)) continue;
+      if (c === "." && ABBR.test(text.slice(Math.max(0, i - 8), i))) continue;
+      flush(j + 1);
+      i = j;
+    }
   }
+  flush(text.length);
   return out;
 }
 function sentenceAt(sents, pos) {
@@ -43,7 +70,7 @@ const ACTIONS = [
   { id: "return-form", re: /\b(?:complete|fill (?:out|in)|sign)\b[^.]{0,60}\b(?:form|renewal|application|packet|page)/i, label: "Fill out and sign the form" },
   { id: "send-docs", re: /\b(?:send|submit|provide|return|upload|mail|fax|bring)\b[^.]{0,80}\b(?:proof|documents?|verification|pay stubs?|statements?|form|renewal|copy|copies|information)/i, label: "Send the papers they ask for" },
   { id: "call", re: /\b(?:call|contact|phone)\b[^.]{0,40}\b(?:us|office|caseworker|worker|agency|number|at)\b/i, label: "Call them" },
-  { id: "pay", re: /\b(?:pay|payment of|amount due|balance due|past due)\b/i, label: "Pay an amount" },
+  { id: "pay", re: /\b(?:pay(?! ?stubs?| ?checks?| period| date)|payment of|amount due|balance due|past due)\b/i, label: "Pay an amount" },
   { id: "appeal", re: /\b(?:appeal|fair hearing|request a hearing|ask for a hearing|disagree)\b/i, label: "You can appeal if you disagree" },
   { id: "appear", re: /\b(?:appear|attend|report to|scheduled (?:for|on)|interview (?:is|on)|hearing (?:is|on|will be))\b/i, label: "Show up for an appointment or hearing" },
   { id: "report-change", re: /\breport (?:any )?changes?\b/i, label: "Report changes" },
@@ -117,6 +144,14 @@ export function analyze(text, today) {
     }
   }
   if (facts.actions.some((a) => a.id !== "no-action")) facts.actions = facts.actions.filter((a) => a.id !== "no-action");
+  // One entry per sentence: "Fill out and sign the form; send the papers they ask for".
+  const bySentence = new Map();
+  for (const a of facts.actions) {
+    const prev = bySentence.get(a.sentence.start);
+    if (prev) { prev.ids.push(a.id); prev.label += "; " + a.label.charAt(0).toLowerCase() + a.label.slice(1); }
+    else bySentence.set(a.sentence.start, { ...a, ids: [a.id] });
+  }
+  facts.actions = [...bySentence.values()];
 
   let r;
   const phoneRe = new RegExp(PHONE.source, "g");

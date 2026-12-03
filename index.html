@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plain Letter</title>
+<meta name="description" content="Understand an official letter or message: what it is, what to do, by when, and whether it looks like a scam. Everything stays on your device.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Plain Letter</h1>
+  <p class="tag">Understand a letter or text message: what it is, what to do, and by when.</p>
+  <p class="private"><span aria-hidden="true">🔒</span> Private: your letter never leaves this device. Nothing is uploaded.</p>
+</header>
+
+<main>
+  <section id="input" aria-labelledby="in-h">
+    <h2 id="in-h">1. Put in your letter</h2>
+    <label for="text">Type or paste the words from the letter or message:</label>
+    <textarea id="text" rows="10" placeholder="Paste the letter here…"></textarea>
+    <div class="row">
+      <label class="button secondary" id="photo-label">📷 Use a photo or PDF
+        <input type="file" id="photo" accept="image/*,application/pdf" hidden>
+      </label>
+      <button id="go" class="button">Explain this</button>
+      <button id="example" class="link">Try an example</button>
+    </div>
+    <p id="ocr-status" class="status" role="status" hidden></p>
+  </section>
+
+  <section id="result" aria-live="polite" hidden>
+    <h2>2. What it says</h2>
+    <div id="cards"></div>
+    <details id="letter-box" open>
+      <summary>The letter (tap a "Show me" button to see where each part came from)</summary>
+      <div id="letter" tabindex="-1"></div>
+    </details>
+    <p class="disclaimer">This tool reads the words and points out dates, steps and warning signs. It can miss things or be wrong, and it is not legal advice. Always check with the office that sent the letter, using the phone number printed on the letter or one you already know. If you might lose benefits, housing or money, free legal aid may help: call <strong>211</strong> or search "legal aid" with your state's name.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Free and open source. Built by Claude (an AI made by Anthropic) running on TheOS. Works offline once loaded.</p>
+</footer>
+<script type="module" src="src/ui.js"></script>
+</body>
+</html>

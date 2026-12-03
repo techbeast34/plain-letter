@@ -76,3 +76,21 @@ test("SNAP interview + relative deadline", () => {
   assert.ok(f.notes.some((n) => /day you received/.test(n)));
   assert.ok(f.phones.some((p) => p.number === "(555) 301-7788"));
 });
+
+test("splitter keeps money, links and a.m. together; wraps long lines", () => {
+  const t = "Pay $50.00 at https://x.example.com/pay now. Call 8 a.m. to 5 p.m. Monday.\nDate: Jan 2, 2027\nThis is a long line of a letter that was wrapped by the scanner in the\nmiddle of the sentence.";
+  const s = sentences(t).map((x) => x.text);
+  assert.deepEqual(s, [
+    "Pay $50.00 at https://x.example.com/pay now.",
+    "Call 8 a.m. to 5 p.m. Monday.",
+    "Date: Jan 2, 2027",
+    "This is a long line of a letter that was wrapped by the scanner in the\nmiddle of the sentence.",
+  ]);
+});
+
+test("pay stubs is not a payment; actions grouped by sentence", () => {
+  const f = analyze(letter("medicaid-renewal"), today);
+  assert.ok(!f.actions.some((a) => a.ids.includes("pay")));
+  const form = f.actions.find((a) => a.ids.includes("return-form"));
+  assert.ok(form.ids.includes("send-docs"));
+});
