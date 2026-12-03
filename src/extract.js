@@ -29,7 +29,12 @@ export function sentences(text) {
     if (c === "\n") {
       const lineLen = i - lineStart;
       lineStart = i + 1;
-      if (text[i + 1] === "\n" || lineLen < 55 || /[:;]\s*$/.test(text.slice(i - 2, i))) flush(i + 1);
+      const line = text.slice(i - lineLen, i);
+      const nextLine = text.slice(i + 1, i + 3).trimStart();
+      // A short line is a heading or a field ("Date: ...") unless it plainly continues: it ends with a comma
+      // or the next line starts in lower case or with a digit (narrow table columns wrap like that).
+      const continues = /[,(]\s*$/.test(line) || /^[a-z0-9áéíóúñ$]/.test(nextLine);
+      if (text[i + 1] === "\n" || /[:;]\s*$/.test(line) || (lineLen < 55 && !continues)) flush(i + 1);
       continue;
     }
     if (c === "." || c === "!" || c === "?") {
@@ -112,7 +117,11 @@ export function analyze(text, today) {
   dates.forEach((d, i) => {
     const next = dates[i + 1];
     if (next && /^\s*(?:through|thru|to|-|\u2013|\u2014)\s*$/i.test(text.slice(d.end, next.start))) { skip.add(d.start); skip.add(next.start); }
-    if (/(?:period of|from|as of|since|dated|beginning|starting|born|effective)\s*$/i.test(text.slice(Math.max(0, d.start - 25), d.start))) skip.add(d.start);
+    // "as of" / "effective" a date is a past fact ("you owed $X as of Feb 3") unless something ends then
+    // ("we are ending your benefits as of August 1").
+    const pre = text.slice(Math.max(0, d.start - 25), d.start);
+    if (/(?:period of|from|since|dated|beginning|starting|born)\s*$/i.test(pre)) skip.add(d.start);
+    else if (/(?:as of|effective(?: on)?|a partir del?)\s*$/i.test(pre) && !LOSS_CUE.test(sentenceAt(sents, d.start).text)) skip.add(d.start);
   });
 
   // Absolute deadlines and events.
@@ -120,8 +129,12 @@ export function analyze(text, today) {
     if (ld && d.start === ld.start) continue;
     if (skip.has(d.start)) continue;
     const s = sentenceAt(sents, d.start);
-    const isEvent = EVENT_CUE.test(s.text) && !/\b(request|ask for)\b[^.]{0,20}\bhearing\b/i.test(s.text);
-    const isDeadline = DEADLINE_CUE.test(s.text) || LOSS_CUE.test(s.text);
+    // A date on a labelled line ("Date: Monday, September 21, 2020") takes its meaning from the lines just above
+    // ("We have scheduled an interview for you:").
+    const labelled = /^\s*(?:date|fecha|when|cuándo|day|día)\s*:/i.test(s.text) || s.text.replace(d.text, "").replace(/[\s,.]/g, "").length < 12;
+    const ctx = labelled ? sents.filter((x) => x.end <= s.start && s.start - x.end < 250).slice(-3).map((x) => x.text).join(" ") + " " + s.text : s.text;
+    const isEvent = EVENT_CUE.test(ctx) && !/\b(request|ask for)\b[^.]{0,20}\bhearing\b/i.test(s.text);
+    const isDeadline = DEADLINE_CUE.test(ctx) || LOSS_CUE.test(ctx);
     const item = { date: d.date, key: toKey(d.date), src: { start: d.start, end: d.end }, sentence: { start: s.start, end: s.end }, text: s.text, loss: LOSS_CUE.test(s.text) };
     if (isEvent) facts.events.push(item);
     else if (isDeadline) facts.deadlines.push(item);
@@ -180,6 +193,8 @@ export function analyze(text, today) {
     const s = sentenceAt(sents, r.index);
     const before = text.slice(Math.max(0, r.index - 12), r.index);
     if (/fax/i.test(before) || /\bfax\b/i.test(s.text.slice(0, r.index - s.start))) continue;
+    // The person's own number ("Phone number on file: ...") is not one to call.
+    if (/(on file|your (?:phone|telephone|number)|en archivo|su (?:teléfono|número))\W{0,3}$/i.test(text.slice(Math.max(0, r.index - 30), r.index))) continue;
     const number = `(${r[1]}) ${r[2]}-${r[3]}`;
     const tty = /\b(?:TTY|TDD|TTD)\b\W{0,4}$/i.test(before);
     const seenP = facts.phones.find((p) => p.number === number);

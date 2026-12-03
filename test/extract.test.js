@@ -168,3 +168,23 @@ test("letter date: labelled vs guessed", () => {
   assert.ok(f.letterDate.guessed);
   assert.equal(f.deadlines[0].key, "2027-05-12");
 });
+
+// Patterns from the USDA FNS SNAP model notices (fns.usda.gov model notice toolkit), December 2026 check.
+test("labelled date line takes meaning from the line above; own phone number skipped", () => {
+  const t = "Notice Date: September 11, 2020\nWe have scheduled an interview for you:\n        Date:                        Monday, September 21, 2020\n        Time: 9:30 a.m.\n        Phone number on file: 333-333-3333\nIf the time will not work, call us at 1-800-123-4567.";
+  const f = analyze(t, ymd(2020, 8, 12));
+  assert.deepEqual(f.events.map((e) => e.key), ["2020-09-21"]);
+  assert.deepEqual(f.phones.map((p) => p.number), ["(800) 123-4567"]);
+});
+
+test("'ending your benefits as of' is a loss date, 'owed as of' is not", () => {
+  const f = analyze("Notice Date: July 15, 2020\nWe are ending your SNAP\nbenefits as of August 1,\n2020.", ymd(2020, 6, 16));
+  assert.equal(f.deadlines[0]?.key, "2020-08-01");
+  assert.ok(f.deadlines[0].loss);
+  assert.deepEqual(analyze(letter("debt-validation"), ymd(2027, 5, 5)).deadlines.map((d) => d.key), ["2027-07-06"]);
+});
+
+test("a date alone on its line under a 'Date:' label", () => {
+  const f = analyze("Notice Date: September 11, 2020\nWe have scheduled an interview for you:\nDate:\n\nMonday, September 21, 2020\nTime: 9:30 a.m.", ymd(2020, 8, 12));
+  assert.deepEqual(f.events.map((e) => e.key), ["2020-09-21"]);
+});

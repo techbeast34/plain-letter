@@ -14,6 +14,7 @@ pages.forEach((p, i) => {
   const f = analyze(p, ymd(2026, 10, 1));
   console.log(`p${i + 1}`, f.kind.id, `date=${f.letterDate?.text ?? "-"}`,
     `deadlines=${f.deadlines.map((d) => (d.key ?? "?") + (d.loss ? "!" : "")).join(",")}`,
+    `events=${f.events.map((e) => e.key).join(",")}`,
     `actions=${f.actions.map((a) => a.ids.join("+")).join(",")}`,
     `phones=${f.phones.map((x) => x.number + (x.tty ? "(TTY)" : "")).join(",")}`, `scam=${f.scam.level}`);
 });
